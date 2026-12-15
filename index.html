@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chấm công</title>
+<meta name="theme-color" content="#111214">
+<meta name="description" content="Chấm công bằng giọng nói, GPS và tự tính lương">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chấm công">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#e9eaec);--mute:light-dark(#5d6168,#9a9ea6);--line:light-dark(#cfd1d5,#2e3136);--acc:#ff4f00;--ok:light-dark(#0b7a4b,#3fcf8e);--bad:light-dark(#b3261e,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px;margin-bottom:12px}h3{font-size:16px;margin:18px 0 8px}
+.num{font-family:ui-monospace,"SF Mono","Roboto Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:500}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.dk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.muted{color:var(--mute);font-size:14px}
+pre,.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{color:var(--mute);font-weight:500}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+section.view{display:none}section.view.on{display:block}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:var(--bg);padding:calc(18px + env(safe-area-inset-top)) 0 22px}
+.top .wrap{display:grid;gap:14px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hd h1{font-size:20px}.hd span{opacity:.7;font-size:14px}
+.clock{font-size:clamp(52px,16vw,96px);line-height:1;letter-spacing:-.02em}
+.scale{position:relative;height:30px;border-top:2px solid currentColor;opacity:.95}
+.scale i{position:absolute;top:0;width:1px;height:8px;background:currentColor;opacity:.6}
+.scale b{position:absolute;top:10px;font-size:11px;font-weight:500;transform:translateX(-50%);opacity:.75}
+.scale .win{position:absolute;top:-2px;height:6px;background:var(--bg);opacity:.35}
+.scale .ptr{position:absolute;top:-10px;width:3px;height:22px;background:var(--acc);border-radius:2px}
+.st{font-size:15px}.st strong{color:var(--acc)}
+.mic{display:flex;gap:10px;flex-wrap:wrap}
+.mic button{flex:1 1 140px;min-height:52px;font-size:17px}
+#micBtn{flex:2 1 220px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+#micBtn.live{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,79,0,.25)}}
+.top .ghost{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div class="hd"><h1>Chấm công</h1><span id="today"></span></div>
+  <div class="clock num" id="clock">--:--</div>
+  <div class="scale" id="scale"></div>
+  <div class="st" id="status">Đang tải…</div>
+  <div class="mic">
+   <button id="micBtn" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micLbl">Nói để chấm công</span></button>
+   <button class="ghost" id="inBtn" type="button">Vào ca</button>
+   <button class="ghost" id="outBtn" type="button">Ra ca</button>
+  </div>
+ </div>
+</header>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:58px;text-decoration:none;color:var(--mute);font-weight:500;font-size:14px;border-top:3px solid transparent}
+.tabs a.on{color:var(--ink);border-top-color:var(--acc)}
+main{padding-top:20px}
+</style>
+<nav class="tabs" id="tabs">
+ <a href="#cham-cong" data-v="cham-cong">Chấm công</a>
+ <a href="#bang-cong" data-v="bang-cong">Bảng công</a>
+ <a href="#luong" data-v="luong">Lương</a>
+ <a href="#cai-dat" data-v="cai-dat">Cài đặt</a>
+</nav>
+
+<main class="wrap">
+
+<style>
+.vbox{display:grid;gap:10px}.vbox textarea{min-height:76px;resize:vertical}
+.ex{display:flex;flex-wrap:wrap;gap:6px}.ex button{min-height:36px;font-size:13px;font-weight:400;border-radius:18px;padding:0 12px}
+.prev{border:2px solid var(--acc)}.prev dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px}.prev dt{color:var(--mute)}.prev dd{margin:0;font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
+<section class="view" id="v-cham-cong">
+ <h2>Chấm công bằng giọng nói</h2>
+ <div class="card vbox">
+  <label for="vtxt">Nói hoặc gõ câu chấm công</label>
+  <textarea id="vtxt" placeholder="Ví dụ: hôm nay làm ở Biên Hòa từ 7 giờ đến 7 giờ tối, 15 km"></textarea>
+  <div class="ex" id="ex"></div>
+  <div class="btns" style="margin-top:0"><button class="dk" id="parseBtn" type="button">Hiểu câu này</button><button id="clrBtn" type="button">Xóa</button></div>
+  <div class="muted" id="micHint"></div>
+ </div>
+ <div class="card prev" id="prev" hidden style="margin-top:12px"></div>
+
+ <h2 style="margin-top:28px" id="formTitle">Nhập tay</h2>
+ <form class="card" id="form">
+  <div class="row">
+   <div style="grid-column:1/-1"><label for="fDate">Ngày (bấm ‹ › để sang ngày trước, ngày sau)</label><div class="dn"><button type="button" id="dPrev" aria-label="Ngày trước">‹</button><input type="date" id="fDate" data-v="date" required><button type="button" id="dNext" aria-label="Ngày sau">›</button></div></div>
+   <div><label for="fIn">Giờ vào</label><input type="time" id="fIn" data-v="time"></div>
+   <div><label for="fOut">Giờ ra</label><input type="time" id="fOut" data-v="time"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <div><label for="fLoc">Địa chỉ làm việc hôm đó</label><input id="fLoc" data-v="text" list="locList" autocomplete="off" placeholder="Ví dụ: KCN Long Đức, Long Thành"><datalist id="locList"></datalist></div>
+   <div><label for="fKm">Số km từ công ty mẹ</label><input type="number" id="fKm" data-v="num" min="0" step="0.1" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <button type="button" id="fAuto" class="maplink" style="width:100%;border:0;background:var(--acc);color:#fff">Tự tính km từ địa chỉ</button>
+  <div class="muted" id="fAutoInfo" style="margin-top:6px"></div>
+  <a id="fMap" class="maplink" target="_blank" rel="noopener" href="#cai-dat" style="background:transparent;color:var(--ink);border:1px solid var(--line);min-height:44px;font-weight:500"></a>
+  <div style="margin-top:10px"><label for="fCo">Vị trí GPS nơi làm việc (bấm nút định vị khi đang ở đó)</label>
+   <div class="fi"><input id="fCo" autocomplete="off" placeholder="Bấm nút định vị hoặc dán tọa độ"><button type="button" class="vm" id="fGps" aria-label="Lấy vị trí hiện tại"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button></div>
+   <div class="muted" id="fCoInfo" style="margin-top:4px"></div></div>
+  <div style="margin-top:10px"><label for="fNote">Ghi chú</label><input id="fNote" data-v="note" placeholder="Không bắt buộc"></div>
+  <div class="muted" id="fCalc" style="margin-top:10px"></div>
+  <div id="fSaved" style="color:var(--ok);font-weight:500;margin-top:8px;min-height:1.5em"></div>
+  <div class="btns"><button class="pri" type="submit" id="fSave">Xong · nhập bản ghi mới</button><button type="button" id="fCancel" hidden>Xóa bản ghi này</button></div>
+ </form>
+</section>
+
+<style>
+.mbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px}.mbar>div{flex:1 1 180px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin-bottom:14px}
+.tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.tot b{display:block;font-size:22px}
+tr.sun td:first-child{color:var(--acc);font-weight:700}
+td .act{display:flex;gap:6px}td .act button{min-height:36px;padding:0 10px;font-size:13px}
+</style>
+<section class="view" id="v-bang-cong">
+ <h2>Bảng công</h2>
+ <div class="mbar"><div><label for="m1">Tháng</label><input type="month" id="m1"></div><button class="pri xl" type="button" hidden>Xuất Excel</button></div>
+ <div class="tot" id="tot1"></div>
+ <div class="card" style="padding:8px 12px"><table class="stack"><thead><tr><th>Ngày</th><th>Giờ</th><th>Thường</th><th>TC 150%</th><th>TC 200%</th><th>Km</th><th>Thành tiền</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<style>
+.net{font-size:clamp(36px,10vw,56px);line-height:1.05;margin:6px 0 4px}
+.bars{display:grid;gap:12px;margin-top:16px}
+.bar .l{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.bar .t{height:10px;background:var(--line);border-radius:5px;margin-top:4px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--ink)}
+.bar.minus .t i{background:var(--bad)}.bar.acc .t i{background:var(--acc)}
+.minus .l b{color:var(--bad)}
+</style>
+<section class="view" id="v-luong">
+ <h2>Phiếu lương</h2>
+ <div class="mbar"><div><label for="m2">Tháng</label><input type="month" id="m2"></div><button class="pri xl" type="button" hidden>Xuất Excel</button><button class="dk" id="copyBtn" type="button">Sao chép phiếu lương</button></div>
+ <div class="card">
+  <div class="muted">Thực lĩnh</div>
+  <div class="net num" id="net">0 đ</div>
+  <div class="muted" id="rate"></div>
+  <div class="bars" id="bars"></div>
+  <p class="muted" style="margin-top:16px">Sửa bằng giọng nói: bấm nút cam rồi nói "lương cơ bản 6 triệu 500", "phụ cấp xăng 500 nghìn", "bảo hiểm xã hội 8 phần trăm", "xóa phụ cấp xăng". Hoặc vào Cài đặt, mỗi ô có nút micro riêng.</p>
+ </div>
+</section>
+
+<style>
+.li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.li.ins{grid-template-columns:minmax(0,2fr) 76px minmax(0,1.2fr) auto}
+.li button{padding:0 12px}
+@media(max-width:520px){.li,.li.ins{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.li>button{grid-column:1/-1;min-height:36px}}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:500;cursor:pointer;margin:0}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px}.chk input{width:22px;min-height:22px}
+</style>
+<section class="view" id="v-cai-dat">
+ <h2>Cài đặt</h2>
+ <div class="card" id="set">
+  <h3 style="margin-top:0">Lương cơ bản</h3>
+  <div class="row">
+   <div><label for="sBase">Lương cơ bản / tháng (đ)</label><input type="number" id="sBase" data-k="base" data-v="money" min="0" step="1000" inputmode="numeric"></div>
+   <div><label for="sDays">Số ngày công chuẩn / tháng</label><input type="number" id="sDays" data-k="days" data-v="num" min="1" max="31" inputmode="numeric"></div>
+  </div>
+  <div class="muted" id="sRate" style="margin-top:6px"></div>
+  <h3>Giờ làm (thứ Hai – thứ Bảy, 7:00 – 16:00)</h3>
+  <div class="row">
+   <div><label for="sBS">Nghỉ trưa từ</label><input type="time" id="sBS" data-k="bS" data-v="time"></div>
+   <div><label for="sBE">đến</label><input type="time" id="sBE" data-k="bE" data-v="time"></div>
+  </div>
+  <p class="muted">Trong 7:00–16:00 trừ giờ nghỉ = 8 tiếng thường. Ngoài khung đó tính tăng ca ×150%. Chủ nhật tính toàn bộ ×200%.</p>
+  <h3>Tiền đi lại</h3>
+  <div class="row">
+   <div><label for="sKm">Đơn giá mỗi km (đ)</label><input type="number" id="sKm" data-k="kmRate" data-v="money" min="0" inputmode="numeric"></div>
+   <div style="align-self:end"><label class="chk"><input type="checkbox" id="sRT" data-k="roundTrip"> Tính 2 chiều (đi + về)</label></div>
+  </div>
+  <h3>Vị trí công ty mẹ</h3>
+  <div class="row">
+   <div><label for="sHQ">Địa chỉ hoặc tọa độ công ty mẹ</label><div class="fi"><input id="sHQ" data-k="hq" autocomplete="off" placeholder="Ví dụ: KCN Amata, Biên Hòa, Đồng Nai"><button type="button" class="vm" id="hqGps" aria-label="Lấy vị trí hiện tại làm công ty mẹ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button></div></div>
+   <div><label for="sRF">Hệ số đường đi (đường bộ ÷ chim bay)</label><input type="number" id="sRF" data-k="roadF" min="1" max="3" step="0.05" inputmode="decimal"></div>
+  </div>
+  <p class="muted" id="hqMb" style="margin-bottom:0"></p>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="autoGps" id="sAG"> Tự lấy GPS và tính km khi bấm Vào ca</label>
+  <div style="margin-top:10px"><label for="sTok">Mã Mapbox (để trống = dùng mã có sẵn)</label><input id="sTok" data-k="mbToken" autocomplete="off" placeholder="pk.…"></div>
+  <p class="muted" id="hqInfo">Lấy tọa độ: mở Google Maps, nhấn giữ đúng vị trí công ty để thả ghim, chạm vào dãy số tọa độ để sao chép rồi dán vào đây.</p>
+  <h3>Địa điểm hay đi (không bắt buộc)</h3>
+  <p class="muted" style="margin-top:0">Địa điểm nhập hằng ngày được tự nhớ kèm số km. Ở đây chỉ để đặt sẵn trước.</p>
+  <div id="locs"></div><button type="button" id="addLoc">+ Thêm địa điểm</button>
+  <h3>Phụ cấp hằng tháng</h3>
+  <div id="alws"></div><button type="button" id="addAlw">+ Thêm phụ cấp</button>
+  <h3>Khoản trừ bảo hiểm</h3>
+  <div id="inss"></div>
+  <div class="btns" style="margin-top:0"><button type="button" id="addIns">+ Thêm khoản trừ</button><button type="button" id="addStd">Thêm mức thường gặp</button></div>
+  <p class="muted">% tính trên lương cơ bản. "Mức thường gặp" thêm BHXH 8%, BHYT 1,5%, BHTN 1%; bạn sửa lại theo công ty.</p>
+  <h3>Sao lưu dữ liệu</h3>
+  <p class="muted" style="margin-top:0">Dữ liệu chỉ nằm trên máy này. Nên sao lưu mỗi tháng hoặc trước khi đổi máy.</p>
+  <div class="btns" style="margin-top:0"><button type="button" id="bkOut">Tải bản sao lưu</button><label class="filebtn">Khôi phục từ file<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
+  <p class="muted" id="store"></p>
+  <h3>Cài app</h3>
+  <div id="inst"></div>
+ </div>
+</section>
+</main>
+
+<style>
+.maplink{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:10px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:0 12px;text-align:center}
+.fi{display:flex;gap:6px;align-items:center}#form .row,#set .row{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}.fi>input,.fi>select{flex:1}
+.vm{width:44px;padding:0;flex:none;display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.dn{display:flex;gap:6px;align-items:center}.dn>button{width:44px;padding:0;flex:none;font-size:22px}.dn>.fi{flex:1}
+#sheet{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:8;background:var(--card);border-top:3px solid var(--acc);padding:14px 16px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+#sheet .in{max-width:760px;margin:0 auto;display:grid;gap:10px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+</style>
+<div id="sheet" hidden><div class="in">
+ <label for="shTxt" id="shLbl">Nói cho ô</label>
+ <input id="shTxt" type="text" autocomplete="off" placeholder="Nói hoặc gõ giá trị">
+ <div class="muted" id="shHint"></div>
+ <div class="btns" style="margin-top:0"><button class="pri" type="button" id="shOk">Xong</button><button type="button" id="shMic">Nói lại</button><button type="button" id="shNo">Hủy</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const toM=s=>{if(!s)return null;const[h,m]=String(s).split(':').map(Number);return isNaN(h)?null:h*60+(m||0)};
+const fromM=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const hrs=m=>(m/60).toLocaleString('vi-VN',{maximumFractionDigits:2});
+const vnd=n=>Math.round(n||0).toLocaleString('vi-VN')+' đ';
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const DOW=['CN','T2','T3','T4','T5','T6','T7'];
+const dLabel=s=>{const d=pDate(s);return DOW[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const curMonth=()=>ymd(new Date()).slice(0,7);
+let toastT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
+
+const DEF={base:0,days:26,bS:'11:00',bE:'12:00',kmRate:500,roundTrip:false,hq:'',roadF:1.3,autoGps:true,mbToken:'',allow:[],ins:[],locs:[]};
+const S={settings:{...DEF},entries:{}};
+try{const s=JSON.parse(localStorage.getItem('chamcong-v1')||'null');if(s){S.settings={...DEF,...s.settings};S.entries=s.entries||{}}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('chamcong-v1',JSON.stringify({settings:S.settings,entries:Object.fromEntries(Object.entries(S.entries).map(([k,v])=>{const{_c,...x}=v;return[k,x]}))}))}catch(e){toast('Bộ nhớ máy đầy, chưa lưu được')}};
+
+/* ---------- lưu trữ (trên máy) ---------- */
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
+const saveEntry=x=>{const{_c,...e}=x;e.ts=Date.now();S.entries[e.id]=e;saveLocal();render()};
+const delEntry=id=>{delete S.entries[id];saveLocal();render()};
+const saveSettings=()=>{S.settings.ts=Date.now();saveLocal()};
+(async()=>{try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}})();
+addEventListener('storage',ev=>{if(ev.key==='chamcong-v1'){try{const v=JSON.parse(ev.newValue);S.settings={...DEF,...v.settings};S.entries=v.entries||{};render()}catch(e){}}});
+
+/* ---------- tính lương ---------- */
+const hourly=()=>{const s=S.settings;return (+s.base||0)/(+s.days||26)/8};
+const ov=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+function calc(e){
+ const s=S.settings,i=toM(e.in);let o0=toM(e.out),live=false;
+ const km=(+e.km||0)*(s.roundTrip?2:1),kmPay=km*(+s.kmRate||0);
+ const sun=pDate(e.date).getDay()===0;
+ if(i!=null&&o0==null&&e.date===ymd(new Date())){const d=new Date();o0=d.getHours()*60+d.getMinutes();live=true}
+ if(i==null||o0==null)return{open:true,n:0,ot15:0,ot20:0,km,kmPay,pay:0,sun};
+ let o=o0;if(live?o<i:o<=i){if(!live&&i>=720&&o0<=720)o+=1440;else return{bad:true,n:0,ot15:0,ot20:0,km,kmPay,pay:0,sun}}
+ const bS=toM(s.bS),bE=toM(s.bE),hasB=bS!=null&&bE!=null&&bE>bS;
+ const dur=o-i-(hasB?ov(i,o,bS,bE):0);
+ let n=0,ot15=0,ot20=0;
+ if(sun)ot20=dur;else{n=ov(i,o,420,960)-(hasB?ov(i,o,Math.max(bS,420),Math.min(bE,960)):0);ot15=Math.max(0,dur-n)}
+ const h=hourly();
+ return{n,ot15,ot20,km,kmPay,sun,live,pay:n/60*h+ot15/60*h*1.5+ot20/60*h*2};
+}
+function month(m){
+ const list=Object.values(S.entries).filter(e=>e.date.startsWith(m)).sort((a,b)=>(a.date+(a.in||'')).localeCompare(b.date+(b.in||'')));
+ const t={n:0,ot15:0,ot20:0,km:0,kmPay:0,days:new Set(),list};
+ list.forEach(e=>{const c=calc(e);e._c=c;t.n+=c.n;t.ot15+=c.ot15;t.ot20+=c.ot20;t.km+=c.km;t.kmPay+=c.kmPay;if(!c.open)t.days.add(e.date)});
+ const h=hourly(),s=S.settings;
+ t.pN=t.n/60*h;t.p15=t.ot15/60*h*1.5;t.p20=t.ot20/60*h*2;
+ t.alw=s.allow.map(a=>({name:a.name||'Phụ cấp',v:+a.amt||0}));
+ t.ins=s.ins.map(a=>({name:a.name||'Bảo hiểm',v:a.type==='%'?(+s.base||0)*(+a.val||0)/100:(+a.val||0),lbl:a.type==='%'?(+a.val||0)+'%':''}));
+ t.gross=t.pN+t.p15+t.p20+t.kmPay+t.alw.reduce((a,b)=>a+b.v,0);
+ t.ded=t.ins.reduce((a,b)=>a+b.v,0);t.net=t.gross-t.ded;
+ return t;
+}
+
+/* ---------- đồng hồ ---------- */
+let lastMin=-1;
+function tick(){
+ const d=new Date();$('#clock').innerHTML=hm(d)+'<small style="font-size:.4em;opacity:.6">:'+pad(d.getSeconds())+'</small>';
+ liveStatus(d);
+ const mn=d.getHours()*60+d.getMinutes();if(mn===lastMin)return;const firstRun=lastMin<0;lastMin=mn;if(!firstRun)renderOthers();
+ $('#today').textContent=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+ const m=d.getHours()*60+d.getMinutes(),a=300,b=1320,p=x=>((Math.min(b,Math.max(a,x))-a)/(b-a)*100).toFixed(2)+'%';
+ let h='';for(let x=a;x<=b;x+=60){h+=`<i style="left:${p(x)}"></i>`;if((x/60)%3===1)h+=`<b class="num" style="left:${p(x)}">${x/60}h</b>`}
+ if(d.getDay()!==0)h+=`<span class="win" style="left:${p(420)};width:${(540/(b-a)*100).toFixed(2)}%"></span>`;
+ h+=`<span class="ptr" style="left:${p(m)}"></span>`;$('#scale').innerHTML=h;
+}
+function status(){
+ const t=ymd(new Date()),list=Object.values(S.entries).filter(e=>e.date===t);
+ const open=list.find(e=>e.in&&!e.out),done=list.filter(e=>e.in&&e.out);
+ const sun=new Date().getDay()===0;
+ let s;
+ if(open)s=`<span id="live"></span>${hqDest()?`<br><a href="${mapsKm('')}" target="_blank" rel="noopener" id="homeMap" style="color:var(--acc);font-weight:600">Đo km hôm nay bằng Google Maps${open.km!=null?' (đang ghi '+esc(open.km)+' km)':''}</a>`:''}`;
+ else if(done.length){const c=done.reduce((a,e)=>{const x=calc(e);return{n:a.n+x.n,ot:a.ot+x.ot15+x.ot20}},{n:0,ot:0});s=`Hôm nay: <strong class="num">${hrs(c.n)}h</strong> thường, <strong class="num">${hrs(c.ot)}h</strong> tăng ca`}
+ else s=sun?'Chủ nhật: đi làm tính tăng ca ×200%':'Chưa chấm công hôm nay';
+ $('#status').innerHTML=s;liveStatus(new Date());const hmp=$('#homeMap');if(hmp)hmp.onclick=()=>{fillForm(open);pendingKm=Date.now()};
+}
+function liveStatus(d){
+ const el=$('#live');if(!el)return;
+ const t=ymd(d),open=Object.values(S.entries).find(e=>e.date===t&&e.in&&!e.out);if(!open)return;
+ let sec=(d.getHours()*3600+d.getMinutes()*60+d.getSeconds())-toM(open.in)*60;if(sec<0)sec=0;
+ const c=calc(open),ot=c.ot15+c.ot20;
+ el.dataset.x=1;el.innerHTML=`Đang trong ca từ <strong class="num">${esc(open.in)}</strong> · đã làm <strong class="num">${Math.floor(sec/3600)}:${pad(Math.floor(sec/60)%60)}:${pad(sec%60)}</strong><br>${hrs(c.n)}h thường${ot?` · <strong class="num">${hrs(ot)}h tăng ca${c.sun?' ×200%':' ×150%'}</strong>`:''} · tạm tính <strong class="num">${vnd(c.pay+c.kmPay)}</strong>`;
+}
+
+/* ---------- giọng nói: đọc câu tiếng Việt ---------- */
+const U={'không':0,'một':1,'mốt':1,'hai':2,'ba':3,'bốn':4,'tư':4,'năm':5,'lăm':5,'sáu':6,'bảy':7,'bẩy':7,'tám':8,'chín':9};
+const W='một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín';
+const numRe=new RegExp(`(?<=^|\\s)(?:(${W})\\s+mươi(?:\\s+(${W}))?|mười(?:\\s+(${W}))?|(${W}))(?=\\s|$|[.,])`,'g');
+const words2num=t=>t.replace(numRe,(m,a,b,c,d)=>a?String(U[a]*10+(b?U[b]:0)):m.startsWith('mười')?String(10+(c?U[c]:0)):String(U[d]));
+function parse(raw){
+ const now=new Date();let t=' '+raw.toLowerCase().normalize('NFC').replace(/[,;]/g,' ')+' ';
+ t=words2num(t).replace(/(\d{1,2})\s*(?:giờ|h)\s*rưỡi/g,'$1:30').replace(/\s+/g,' ');
+ const r={date:ymd(now),in:null,out:null,km:null,loc:null,note:''};
+ const nm=t.match(/ghi chú[:\s]+(.*)$/);if(nm){r.note=nm[1].trim();t=t.slice(0,nm.index)}
+ let d=new Date(now);
+ if(/hôm kia/.test(t))d.setDate(d.getDate()-2);else if(/hôm qua/.test(t))d.setDate(d.getDate()-1);
+ const dm=t.match(/ngày\s+(\d{1,2})(?:\s*(?:tháng|\/|-)\s*(\d{1,2}))?/);
+ if(dm){const day=+dm[1],mo=dm[2]?+dm[2]-1:now.getMonth();let y=now.getFullYear();if(new Date(y,mo,day)>now)y--;d=new Date(y,mo,day);t=t.replace(dm[0],' ')}
+ r.date=ymd(d);
+ const km=t.match(/(\d+(?:[.,]\d+)?)\s*(?:km|ki\s*lô\s*mét|kí\s*lô\s*mét|cây\s*số|cây)/);
+ if(km){r.km=parseFloat(km[1].replace(',','.'));t=t.replace(km[0],' ')}
+ let found=false;
+ for(const l of knownLocs()){const n=l.name.toLowerCase();if(n&&t.includes(' '+n)){r.loc=l.name;if(r.km==null&&l.km!=='')r.km=+l.km;t=t.replace(n,' ');found=true;break}}
+ if(!found){const lm=t.match(/(?:^|\s)(?:làm ở|làm tại|ở|tại|công trình|địa điểm)\s+(?!(?:từ|lúc|đến|tới|làm|đi|vào|ra)(?:\s|$))([^\d\s][^\d]*?)(?=\s+(?:\d|(?:từ|lúc|đến|tới|làm|đi|vào|ra)(?:\s|$))|\s*$)/);
+  if(lm){const n=lm[1].replace(/\b(hôm nay|hôm qua|hôm kia)\b/g,'').trim();if(n.length>=2&&!/^(giờ|km|cây số)$/.test(n)){r.loc=n.replace(/(^|\s)\S/g,c=>c.toUpperCase());t=t.replace(lm[1],' ')}}}
+ const times=[];const tr=/(\d{1,2})(?:\s*(?::|giờ|h)\s*(\d{1,2})?)?(?:\s*phút)?(?:\s*(sáng|trưa|chiều|tối|đêm))?/g;let m;
+ while(m=tr.exec(t)){let h=+m[1],mi=m[2]?+m[2]:0;const p=m[3];if(h>24||mi>59)continue;
+  if((p==='chiều'||p==='tối')&&h<12)h+=12;else if(p==='trưa'&&h<=3)h+=12;else if(p==='đêm'&&h>=6&&h<12)h+=12;
+  times.push(h*60+mi)}
+ const nowM=now.getHours()*60+now.getMinutes();
+ const outW=/(?:^|\s)(ra ca|tan ca|tan làm|kết thúc|về|ra)(?=\s)/.test(t),inW=/(vào ca|vào làm|bắt đầu|vào)/.test(t);
+ if(times.length>=2){r.in=times[0];r.out=times[1];if(r.out<=r.in&&r.out+720>r.in&&r.out<=720)r.out+=720}
+ else if(times.length===1){if(outW&&!inW)r.out=times[0];else r.in=times[0]}
+ else if(inW&&!outW)r.in=nowM;else if(outW)r.out=nowM;
+ if(r.in!=null)r.in=fromM(r.in);if(r.out!=null)r.out=fromM(r.out%1440);
+ return r;
+}
+let pending=null;
+function showPrev(r){
+ pending=r;const box=$('#prev');
+ if(r.in==null&&r.out==null&&r.km==null&&!r.note&&!r.loc){box.hidden=false;box.innerHTML='<b>Chưa hiểu câu này.</b><p class="muted">Thử nói: "hôm nay làm từ 7 giờ đến 6 giờ chiều", "vào ca", "ra ca", "ngày 14 làm 7 giờ đến 16 giờ, 20 km".</p>';return}
+ const same=Object.values(S.entries).filter(e=>e.date===r.date);
+ const tgt=same.length?same[same.length-1]:null;
+ const merged={...(tgt||{date:r.date}),...(r.in!=null?{in:r.in}:{}),...(r.out!=null?{out:r.out}:{}),...(r.km!=null?{km:r.km}:{}),...(r.loc?{loc:r.loc}:{}),...(r.note?{note:r.note}:{})};
+ const saved={...merged,id:tgt?tgt.id:nid()};delete saved._c;
+ const before=tgt?JSON.parse(JSON.stringify(tgt)):null;delete (before||{})._c;
+ saveEntry(saved);
+ if(r.loc&&saved.km==null)autoKmEntry(saved.id,r.loc);
+ const c=calc(saved);
+ box.hidden=false;
+ box.innerHTML=`<dl><dt>Ngày</dt><dd>${dLabel(r.date)}${c.sun?' · Chủ nhật':''}</dd><dt>Giờ vào</dt><dd class="num">${esc(merged.in||'—')}</dd><dt>Giờ ra</dt><dd class="num">${esc(merged.out||'—')}</dd><dt>Km</dt><dd class="num">${merged.km!=null?esc(merged.km):'—'}${merged.loc?' · '+esc(merged.loc):''}</dd>${merged.note?`<dt>Ghi chú</dt><dd>${esc(merged.note)}</dd>`:''}${c.open?'':`<dt>Tính được</dt><dd>${hrs(c.n)}h thường · ${hrs(c.ot15)}h ×150% · ${hrs(c.ot20)}h ×200% · <b>${vnd(c.pay+c.kmPay)}</b></dd>`}</dl>
+ <div style="color:var(--ok);font-weight:500">✓ Đã tự lưu lúc ${hm(new Date())} · ${tgt?'cập nhật bản ghi của ngày này':'bản ghi mới'}</div>
+ <div class="btns"><button id="pUndo" type="button">Hoàn tác</button><button id="pEdit" type="button">Sửa tay</button></div>`;
+ $('#pUndo').onclick=()=>{if(before)saveEntry(before);else delEntry(saved.id);box.hidden=true;lastAuto='';toast('Đã hoàn tác')};
+ $('#pEdit').onclick=()=>{fillForm(S.entries[saved.id]||saved);box.hidden=true;$('#form').scrollIntoView({behavior:'smooth'})};
+ toast('Đã chấm công '+dLabel(r.date));
+}
+let lastAuto='',autoT;
+const autoRun=()=>{const v=$('#vtxt').value.trim();if(!v||v===lastAuto)return;lastAuto=v;if(command(v)){$('#vtxt').value='';return}const r=parse(v);showPrev(r);if(r.in!=null||r.out!=null||r.km!=null||r.note||r.loc)$('#vtxt').value=''};
+$('#vtxt').addEventListener('input',()=>{clearTimeout(autoT);if(!listening)autoT=setTimeout(autoRun,2500)});
+$('#vtxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();clearTimeout(autoT);autoRun()}});
+$('#parseBtn').onclick=()=>{clearTimeout(autoT);lastAuto='';autoRun()};
+$('#clrBtn').onclick=()=>{$('#vtxt').value='';$('#prev').hidden=true};
+const EX=['vào ca','ra ca','hôm nay làm ở Biên Hòa từ 7 giờ đến 6 giờ chiều 15 km','ngày 12 giờ ra 6 giờ chiều','hôm qua làm ở Long Thành 25 km','lương cơ bản 6 triệu 500','phụ cấp xăng 500 nghìn','bảo hiểm xã hội 8 phần trăm','xóa ngày 10'];
+$('#ex').innerHTML=EX.map(x=>`<button type="button">${esc(x)}</button>`).join('');
+$('#ex').onclick=e=>{const b=e.target.closest('button');if(b){const v=$('#vtxt');v.value=b.textContent;v.focus();toast('Sửa câu nếu cần, app tự lưu sau 2 giây')}};$('#ex').addEventListener('click',()=>{clearTimeout(autoT);autoT=setTimeout(autoRun,2500)});
+
+let dict=null,listening=false,finalTxt='';
+function makeDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+ let rec=null,P=()=>{},F=()=>{},St=()=>{},stopRes=null;
+ const ERR={'no-speech':'Không nghe thấy gì, nói lại nhé','network':'Nhận giọng nói cần Internet. Không có mạng thì dùng micro bàn phím','audio-capture':'Không tìm thấy micro','not-allowed':'Chưa cho phép dùng micro. Bật quyền micro cho app trong cài đặt máy','service-not-allowed':'Máy chưa cho nhận giọng nói. Dùng micro bàn phím','aborted':''};
+ return{onPartial:f=>P=f,onFinal:f=>F=f,onState:f=>St=f,
+  start(){return new Promise((res,rej)=>{try{
+   rec=new SR();rec.lang='vi-VN';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+   rec.onstart=()=>{St({state:'listening'});res()};
+   rec.onresult=e=>{let it='';for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal){F({text:r[0].transcript});P({text:''})}else it+=r[0].transcript}if(it)P({text:it})};
+   rec.onerror=e=>{const m=ERR[e.error];if(m!=='')toast(m||('Lỗi micro: '+e.error));if(e.error==='not-allowed'||e.error==='service-not-allowed')rej(new Error('not_granted'))};
+   rec.onend=()=>{rec=null;St({state:'idle',reason:'stopped'});if(stopRes){stopRes();stopRes=null}};
+   rec.start()}catch(err){rec=null;rej(err)}})},
+  stop(){return new Promise(r=>{if(!rec)return r();stopRes=r;try{rec.stop()}catch(e){r()}})}}}
+const vBox=()=>sheetEl?$('#shTxt'):$('#vtxt');let sheetEl=null;
+const micUI=()=>{$('#shMic').textContent=listening&&sheetEl?'Đang nghe… dừng':'Nói lại';$('#micBtn').classList.toggle('live',listening);$('#micLbl').textContent=listening?'Đang nghe… bấm để dừng':'Nói để chấm công';
+ $('#micHint').textContent=dict?'Bấm nút cam rồi nói, ví dụ: "hôm nay làm từ 7 giờ đến 7 giờ tối, đi 12 km".':'Máy này chưa hỗ trợ nhận giọng nói trong app: chạm vào ô trên rồi bấm micro của bàn phím để đọc, app tự lưu sau 2 giây.'};
+micUI();
+(()=>{dict=makeDict();
+ if(dict){
+  dict.onPartial(({text})=>{vBox().value=(finalTxt+' '+text).trim()});
+  dict.onFinal(({text})=>{finalTxt=(finalTxt+' '+text).trim();vBox().value=finalTxt});
+  dict.onState(({state})=>{const was=listening;listening=state==='listening';micUI();if(was&&!listening){if(sheetEl)applySheet();else{clearTimeout(autoT);autoRun()}}});
+ }micUI()})();
+$('#micBtn').onclick=()=>{
+ location.hash='#cham-cong';
+ if(!dict){const v=$('#vtxt');v.focus();toast('Bấm micro trên bàn phím để đọc');return}
+ if(sheetEl)closeSheet();
+ if(listening){dict.stop().catch(()=>{});return}
+ finalTxt='';$('#vtxt').value='';$('#prev').hidden=true;
+ dict.start().catch(err=>{const s=String(err&&(err.message||err));if(s.includes('not_granted')){dict=null;micUI()}});
+};
+$('#inBtn').onclick=()=>{const t=ymd(new Date()),now=hm(new Date());if(Object.values(S.entries).some(e=>e.date===t&&e.in&&!e.out)){toast('Bạn đang trong ca rồi');return}
+ const id=nid();saveEntry({id,date:t,in:now});buzz();toast('Đã vào ca lúc '+now);if(S.settings.autoGps)attachGps(id)};
+$('#outBtn').onclick=()=>{const t=ymd(new Date()),now=hm(new Date());const o=Object.values(S.entries).filter(e=>e.date===t&&e.in&&!e.out).pop();
+ if(!o){toast('Chưa có giờ vào hôm nay');return}saveEntry({...o,out:now});buzz();toast('Đã ra ca lúc '+now)};
+
+
+/* ---------- giọng nói cho từng ô & lệnh sửa lương ---------- */
+const MIC='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function vnNum(t){t=words2num(' '+t.toLowerCase().normalize('NFC')+' ').replace(/\s*phẩy\s*/g,'.');const m=t.match(/\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):null}
+function vnMoney(t){
+ t=words2num(' '+t.toLowerCase().normalize('NFC').replace(/\s*phẩy\s*/g,'.')+' ');
+ const toks=t.match(/\d[\d.,]*|[^\s\d.,]+/g)||[];let total=0,cur=0,lastMul=1,any=false;
+ for(const w of toks){
+  if(/^\d/.test(w)){let x=w.replace(/[.,]$/,'');x=/^\d{1,3}([.,]\d{3})+$/.test(x)?x.replace(/[.,]/g,''):x.replace(',','.');cur+=parseFloat(x)||0;any=true}
+  else if(w==='trăm'){cur=(cur||1)*100;any=true}
+  else if(['nghìn','ngàn','k','ngh'].includes(w)){total+=(cur||1)*1e3;cur=0;lastMul=1e3;any=true}
+  else if(['triệu','tr','củ','chai'].includes(w)){total+=(cur||1)*1e6;cur=0;lastMul=1e6;any=true}
+  else if(w==='tỷ'||w==='tỉ'){total+=(cur||1)*1e9;cur=0;lastMul=1e9;any=true}
+  else if(w==='rưỡi'&&lastMul>1)total+=lastMul/2;
+ }
+ if(cur)total+=(lastMul>=1e6&&cur<1000&&Number.isInteger(cur))?cur*lastMul/10**String(cur).length:cur;
+ return any?Math.round(total):null}
+const cap=x=>x.trim().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+function convert(el,txt){
+ const k=el.dataset.v;
+ if(k==='time'){const r=parse(txt);return r.in||r.out}
+ if(k==='date'){return parse(txt).date}
+ if(k==='money')return vnMoney(txt);
+ if(k==='num')return vnNum(txt);
+ if(k==='ival'){const row=el.closest('.li'),sel=row&&row.querySelector('select');const pct=/%|phần trăm/.test(txt.toLowerCase());
+  const v=pct?vnNum(txt.replace(/phần trăm/gi,'')):vnMoney(txt);if(v!=null&&sel){sel.value=pct?'%':'đ';sel.dispatchEvent(new Event('input',{bubbles:true}))}return v}
+ if(k==='text')return cap(txt);
+ return txt.trim();
+}
+function addMics(root){root.querySelectorAll('input[data-v]:not([data-m])').forEach(el=>{el.dataset.m=1;const w=document.createElement('div');w.className='fi';el.parentNode.insertBefore(w,el);w.appendChild(el);
+ const b=document.createElement('button');b.type='button';b.className='vm';b.setAttribute('aria-label','Nói để nhập ô này');b.innerHTML=MIC;b.onclick=()=>openSheet(el);w.appendChild(b)})}
+const labelOf=el=>(el.id&&document.querySelector(`label[for="${el.id}"]`)?.textContent)||el.getAttribute('aria-label')||'';
+const HINT={time:'Ví dụ: "7 giờ rưỡi", "6 giờ chiều"',date:'Ví dụ: "hôm qua", "ngày 12", "ngày 3 tháng 12"',money:'Ví dụ: "6 triệu 500", "500 nghìn"',num:'Ví dụ: "15", "12 phẩy 5"',ival:'Ví dụ: "8 phần trăm" hoặc "50 nghìn"',text:'Nói tên',note:'Nói ghi chú'};
+function openSheet(el,lbl,noStart){
+ if(listening&&dict){dict.stop().catch(()=>{})}
+ sheetEl=el;$('#sheet').hidden=false;$('#shLbl').textContent=lbl||('Nói cho ô: '+labelOf(el));$('#shTxt').value='';finalTxt='';
+ $('#shHint').textContent=(HINT[el.dataset.v]||'')+(dict?'':' · Bấm micro trên bàn phím để đọc, rồi bấm Xong.');
+ if(noStart){$('#shHint').textContent='Gõ hoặc bấm "Nói lại" để đọc số km Google Maps hiển thị, ví dụ "15,3 km".'}
+ else if(dict){dict.start().catch(()=>{$('#shTxt').focus()})}else $('#shTxt').focus();micUI();
+}
+function closeSheet(){sheetEl=null;$('#sheet').hidden=true;if(listening&&dict)dict.stop().catch(()=>{});micUI()}
+function applySheet(){const el=sheetEl,v=$('#shTxt').value.trim();if(!el){closeSheet();return}
+ if(!v){closeSheet();return}
+ const out=convert(el,v);
+ if(out==null||out===''){toast('Chưa hiểu: '+v);return}
+ el.value=out;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+ toast(labelOf(el)+': '+(el.dataset.v==='money'?vnd(out):out));closeSheet()}
+$('#shOk').onclick=()=>{if(listening&&dict){dict.stop().catch(()=>{});return}applySheet()};
+$('#shNo').onclick=closeSheet;
+$('#shMic').onclick=()=>{if(!dict){$('#shTxt').focus();return}if(listening){dict.stop().catch(()=>{});return}finalTxt='';$('#shTxt').value='';dict.start().catch(()=>{})};
+$('#shTxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applySheet()}});
+
+function showDone(msg,undo){const box=$('#prev');box.hidden=false;
+ box.innerHTML=`<div style="color:var(--ok);font-weight:700">✓ ${esc(msg)}</div><div class="btns"><button id="pUndo" type="button">Hoàn tác</button></div>`;
+ $('#pUndo').onclick=()=>{undo();box.hidden=true;lastAuto='';toast('Đã hoàn tác')};toast(msg)}
+function upsert(key,name,patch){const s=S.settings,it=s[key].find(x=>(x.name||'').toLowerCase()===name.toLowerCase());if(it)Object.assign(it,patch);else s[key].push({id:nid(),name,...patch})}
+function insName(t){t=t.trim();if(/xã hội|bhxh/.test(t))return'BHXH';if(/y tế|bhyt/.test(t))return'BHYT';if(/thất nghiệp|bhtn/.test(t))return'BHTN';
+ return cap(t.replace(/^(khấu trừ|trừ|bảo hiểm)\s*/,'')||'Khoản trừ')}
+function command(raw){
+ const t=words2num(' '+raw.toLowerCase().normalize('NFC').replace(/[,;]/g,' ').replace(/\s+/g,' ')+' ');
+ const s=S.settings,before=JSON.stringify(s);let msg=null,m;
+ const undoSet=()=>{S.settings={...DEF,...JSON.parse(before)};saveSettings();render()};
+ if(m=t.match(/(?:^|\s)(?:xóa|xoá)\s+(?:bản ghi\s+|chấm công\s+|công\s+)?(hôm nay|hôm qua|hôm kia|ngày\s+\d.*)$/)){
+  const r=parse(m[1]),list=Object.values(S.entries).filter(e=>e.date===r.date);
+  if(!list.length){showDone(dLabel(r.date)+' không có bản ghi nào',()=>{});return true}
+  const keep=list.map(e=>{const{_c,...x}=e;return x});keep.forEach(e=>delEntry(e.id));
+  showDone('Đã xóa chấm công '+dLabel(r.date),()=>keep.forEach(saveEntry));return true}
+ if(m=t.match(/(?:^|\s)(?:xóa|xoá|bỏ)\s+(phụ cấp|bảo hiểm|khoản trừ|trừ|địa điểm)\s+(.+?)\s*$/)){
+  const key=m[1]==='phụ cấp'?'allow':m[1]==='địa điểm'?'locs':'ins',name=key==='ins'?insName(m[1]+' '+m[2]):m[2].trim();
+  const n0=s[key].length;s[key]=s[key].filter(x=>(x.name||'').toLowerCase()!==name.toLowerCase());
+  msg=s[key].length<n0?'Đã xóa '+cap(name):'Không thấy "'+cap(name)+'" để xóa'}
+ else if(m=t.match(/lương (?:cơ bản|căn bản)(?:\s+là|\s+bằng)?\s+(.+)/)){const v=vnMoney(m[1]);if(v!=null){s.base=v;msg='Lương cơ bản: '+vnd(v)}}
+ else if(m=t.match(/công chuẩn(?:\s+là)?\s+(.+)/)){const v=vnNum(m[1]);if(v){s.days=v;msg='Công chuẩn: '+v+' ngày/tháng'}}
+ else if(m=t.match(/(?:đơn giá|giá|tiền)\s+(?:mỗi\s+|một\s+|1\s+)?(?:km|cây số|ki lô mét)(?:\s+là)?\s+(.+)/)){const v=vnMoney(m[1]);if(v!=null){s.kmRate=v;msg='Đơn giá: '+vnd(v)+'/km'}}
+ else if(m=t.match(/nghỉ trưa\s+(.+)/)){const r=parse(m[1]);if(r.in&&r.out){s.bS=r.in;s.bE=r.out;msg=`Nghỉ trưa ${r.in}–${r.out}`}}
+ else if(m=t.match(/(?:^|\s)phụ cấp\s+([^\d]*?)\s*(\d.*)$/)){const v=vnMoney(m[2]);if(v!=null){const n=cap(m[1]||'Phụ cấp');upsert('allow',n,{amt:v});msg=`Phụ cấp ${n}: ${vnd(v)}/tháng`}}
+ else if(m=t.match(/(?:^|\s)(bảo hiểm|bhxh|bhyt|bhtn|khấu trừ|trừ)([^\d]*?)\s*(\d.*)$/)){
+  const n=insName(m[1]+' '+m[2]),pct=/%|phần trăm/.test(m[3]);const v=pct?vnNum(m[3]):vnMoney(m[3]);
+  if(v!=null){upsert('ins',n,{type:pct?'%':'đ',val:v});msg=`Trừ ${n}: ${pct?v+'%':vnd(v)}`}}
+ else return false;
+ if(!msg){showDone('Chưa hiểu số trong câu: '+raw,()=>{});return true}
+ saveSettings();render();showDone(msg,undoSet);return true;
+}
+
+
+/* ---------- GPS: tính km từ tọa độ ---------- */
+function parseCo(t){if(!t)return null;const m=String(t).replace(/%2C/gi,',').match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
+function distKm(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const mapsDir=(a,b)=>`https://www.google.com/maps/dir/?api=1&origin=${a[0]},${a[1]}&destination=${b[0]},${b[1]}&travelmode=driving`;
+let coSeq=0;
+function estKm(hq,co){return Math.round(distKm(hq,co)*(+S.settings.roadF||1)*10)/10}
+function coInfo(fill){
+ const el=$('#fCoInfo'),raw=$('#fCo').value.trim(),co=parseCo(raw),seq=++coSeq;
+ if(!raw){el.textContent='';return}
+ if(!co){el.textContent='Chưa đọc được tọa độ. Dạng đúng: 10.9574, 106.8427';return}
+ const h0=parseCo(S.settings.hq)||(S.settings.hqGeo&&S.settings.hqGeo.q===(S.settings.hq||'').trim()?[S.settings.hqGeo.lat,S.settings.hqGeo.lng]:null);
+ if(!h0){el.textContent=S.settings.hq?'Đang chờ tìm vị trí công ty mẹ…':'Chưa có vị trí công ty mẹ.';return}
+ const d=distKm(h0,co),est=estKm(h0,co),link=`<a href="${mapsDir(h0,co)}" target="_blank" rel="noopener">Xem đường trên Google Maps</a>`;
+ el.innerHTML=`Chim bay <b class="num">${d.toFixed(1)} km</b> · đang tính đường bộ… · ${link}`;
+ if(fill)$('#fKm').value=est;
+ routeKm({lat:h0[0],lng:h0[1]},{lat:co[0],lng:co[1]}).then(km=>{if(seq!==coSeq)return;
+  el.innerHTML=`Đường bộ <b class="num">${km} km</b> (chim bay ${d.toFixed(1)} km) · ${link}`;
+  if(fill&&$('#fCo').value.trim()===raw){$('#fKm').value=km;$('#fKm').dispatchEvent(new Event('input',{bubbles:true}))}})
+ .catch(()=>{if(seq!==coSeq)return;el.innerHTML=`Chim bay <b class="num">${d.toFixed(1)} km</b> × hệ số ${S.settings.roadF} ≈ <b class="num">${est} km</b> (không tính được đường bộ lúc này) · ${link}`});
+}
+function getPos(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('Máy không hỗ trợ GPS'));
+ navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(new Error(e.code===1?'Chưa cho phép định vị. Bật quyền Vị trí cho app':'Không lấy được GPS, thử lại ở chỗ thoáng')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
+const coStr=c=>c.latitude.toFixed(6)+', '+c.longitude.toFixed(6);
+function nearLoc(co){let best=null;for(const l of knownLocs()){const p=parseCo(l.co);if(!p)continue;const d=distKm(p,co);if(d<0.4&&(!best||d<best.d))best={...l,d}}return best}
+async function attachGps(id){
+ toast('Đang lấy vị trí GPS…');
+ try{const c=await getPos(),co={lat:c.latitude,lng:c.longitude};if(!S.entries[id])return;
+  const near=nearLoc([co.lat,co.lng]);let km=null,how='';
+  try{const h=await hqPoint();try{km=await routeKm(h,co);how='đường bộ'}catch(e){km=estKm([h.lat,h.lng],[co.lat,co.lng]);how='ước tính'}}catch(e){}
+  const cur=S.entries[id];if(!cur)return;
+  saveEntry({...cur,co:coStr(c),...(km!=null&&cur.km==null?{km}:{}),...(near&&!cur.loc?{loc:near.name}:{})});
+  toast(km!=null?`${near?near.name+' · ':''}${km} km (${how}, sai số ±${Math.round(c.accuracy)} m)`:'Đã lưu vị trí. Nhập địa chỉ công ty mẹ để tính km');
+ }catch(err){toast(err.message)}}
+/* ---------- đo km bằng Google Maps ---------- */
+const hqDest=()=>{const t=(S.settings.hq||'').trim();if(!t)return null;const c=parseCo(t);return c?c.join(','):t};
+const mapsKm=origin=>{const d=hqDest();return d?`https://www.google.com/maps/dir/?api=1${origin?'&origin='+encodeURIComponent(origin):''}&destination=${encodeURIComponent(d)}&travelmode=driving`:null};
+const PINI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+function mapBtn(){const a=$('#fMap'),co=parseCo($('#fCo').value),u=mapsKm(co?co.join(','):'');
+ if(!u){a.href='#cai-dat';a.removeAttribute('target');a.innerHTML=PINI+'Đặt địa chỉ công ty mẹ để đo km';return}
+ a.href=u;a.target='_blank';a.innerHTML=PINI+(co?'Đo km từ tọa độ này bằng Google Maps':'Đo km bằng Google Maps (từ vị trí hiện tại)')}
+
+/* ---------- Mapbox: địa chỉ -> km đường bộ ---------- */
+const MBT='pk.eyJ1IjoiOWE0bGV2YW5zb24iLCJhIjoiY214bzRwc3N4MDdtZjMwcHoycDAxN3FvdiJ9.fyaLZLCTAmAC8_4m9qaRjA';
+const tok=()=>(S.settings.mbToken||'').trim()||MBT;
+const MB=true;
+function mbErr(e){const c=e&&e.code;return c==='offline'?'Không có mạng: tính km tự động cần Internet. Bạn nhập km tay hoặc thử lại sau.'
+ :c==='token'?'Mã Mapbox không hợp lệ. Kiểm tra lại ô "Mã Mapbox" trong Cài đặt.'
+ :c==='tool_error'?'Mapbox không tìm thấy địa chỉ hoặc đường đi này. Thử ghi rõ hơn (thêm phường, huyện, tỉnh).'
+ :'Chưa tính được km, thử lại sau.'}
+async function mbFetch(url){if(!navigator.onLine)throw{code:'offline'};const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
+ try{const r=await fetch(url+(url.includes('?')?'&':'?')+'access_token='+encodeURIComponent(tok()),{signal:ctl.signal});if(r.status===401||r.status===403)throw{code:'token'};if(!r.ok)throw{code:'busy'};return await r.json()}
+ catch(e){if(e&&e.code)throw e;throw{code:navigator.onLine?'busy':'offline'}}finally{clearTimeout(tm)}}
+const GC={};
+async function geocode(q){const k=q.trim().toLowerCase();if(GC[k])return GC[k];
+ const hq=S.settings.hqGeo;let u='https://api.mapbox.com/search/geocode/v6/forward?q='+encodeURIComponent(q.slice(0,190))+'&country=vn&limit=1&language=vi';
+ if(hq)u+='&proximity='+hq.lng+','+hq.lat;
+ const j=await mbFetch(u),f=j.features&&j.features[0];if(!f)throw{code:'tool_error'};const [lng,lat]=f.geometry.coordinates;
+ const p=f.properties||{};return GC[k]={lat,lng,label:[p.name,p.place_formatted].filter(Boolean).join(', ')||p.full_address||q}}
+async function hqPoint(){const t=(S.settings.hq||'').trim();if(!t)throw{code:'nohq'};const c=parseCo(t);if(c)return{lat:c[0],lng:c[1],label:t};
+ const g=S.settings.hqGeo;if(g&&g.q===t)return g;
+ const r=await geocode(t);S.settings.hqGeo={q:t,...r};saveSettings();return S.settings.hqGeo}
+const RK={};
+async function routeKm(a,b){const k=[a.lat,a.lng,b.lat,b.lng].map(x=>(+x).toFixed(5)).join();if(k in RK)return RK[k];
+ const j=await mbFetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`);
+ if(!j.routes||!j.routes[0])throw{code:'tool_error'};return RK[k]=Math.round(j.routes[0].distance/100)/10}
+async function addrKm(addr){const h=await hqPoint(),p=await geocode(addr),km=await routeKm(h,p);return{km,p,h}}
+let autoBusy=false;
+async function autoKmForm(){const addr=$('#fLoc').value.trim(),info=$('#fAutoInfo'),b=$('#fAuto');
+ if(!addr){info.textContent='Gõ hoặc nói địa chỉ làm việc trước.';$('#fLoc').focus();return}
+ if(!(S.settings.hq||'').trim()){info.innerHTML='Chưa có địa chỉ công ty mẹ. Vào <a href="#cai-dat">Cài đặt</a> để nhập.';return}
+ if(autoBusy)return;autoBusy=true;b.disabled=true;b.textContent='Đang tính km…';info.textContent='Mapbox đang tìm địa chỉ và đường đi…';
+ try{const{km,p}=await addrKm(addr);if($('#fLoc').value.trim()!==addr)return;
+  $('#fKm').value=km;$('#fCo').value=p.lat.toFixed(6)+', '+p.lng.toFixed(6);
+  info.innerHTML=`Mapbox tìm thấy: ${esc(p.label)} · <b class="num">${km} km</b> đường bộ từ công ty mẹ${S.settings.roundTrip?' (×2 chiều khi tính tiền)':''}`;
+  onForm();mapBtn();buzzOk()}
+ catch(e){info.textContent=e&&e.code==='nohq'?'Chưa có địa chỉ công ty mẹ.':mbErr(e)}
+ finally{autoBusy=false;b.disabled=false;b.textContent='Tự tính km từ địa chỉ'}}
+const buzzOk=()=>{try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
+$('#fAuto').onclick=autoKmForm;
+async function autoKmEntry(id,addr){if(!(S.settings.hq||'').trim())return;
+ try{const{km,p}=await addrKm(addr);const e=S.entries[id];if(!e||e.km!=null)return;saveEntry({...e,km,co:p.lat.toFixed(6)+', '+p.lng.toFixed(6)});toast(`${addr}: ${km} km đường bộ (Mapbox)`)}
+ catch(err){toast(mbErr(err))}}
+async function hqCheck(){const t=(S.settings.hq||'').trim(),el=$('#hqMb');if(!el)return;if(!t||parseCo(t)){el.textContent='';return}
+ el.textContent='Mapbox đang tìm địa chỉ công ty mẹ…';
+ try{const h=await hqPoint();if((S.settings.hq||'').trim()!==t)return;el.innerHTML=`Mapbox tìm thấy: <b>${esc(h.label)}</b> (${h.lat.toFixed(5)}, ${h.lng.toFixed(5)}). Nếu sai chỗ, ghi rõ hơn hoặc dán tọa độ.`}
+ catch(e){el.textContent=mbErr(e)}}
+let hqT;
+let pendingKm=0;
+$('#fMap').addEventListener('click',()=>{if($('#fMap').getAttribute('target'))pendingKm=Date.now()});
+function backFromMaps(){if(!pendingKm||document.visibilityState!=='visible'||Date.now()-pendingKm<1500)return;pendingKm=0;
+ location.hash='#cham-cong';openSheet($('#fKm'),'Google Maps cho bao nhiêu km? ('+dLabel($('#fDate').value)+')',true)}
+document.addEventListener('visibilitychange',backFromMaps);addEventListener('focus',backFromMaps);
+$('#fCo').addEventListener('input',()=>{coInfo(true);mapBtn()});
+$('#fGps').onclick=async()=>{const b=$('#fGps');b.disabled=true;try{const c=await getPos();$('#fCo').value=coStr(c);const n=nearLoc([c.latitude,c.longitude]);if(n&&!$('#fLoc').value)$('#fLoc').value=n.name;coInfo(true);mapBtn();onForm();toast('Đã lấy vị trí, sai số ±'+Math.round(c.accuracy)+' m')}catch(e){toast(e.message)}b.disabled=false};
+$('#hqGps').onclick=async()=>{const b=$('#hqGps');b.disabled=true;try{const c=await getPos();S.settings.hq=coStr(c);$('#sHQ').value=S.settings.hq;saveSettings();hqInfo();hqCheck();coInfo();toast('Đã đặt vị trí công ty mẹ, sai số ±'+Math.round(c.accuracy)+' m')}catch(e){toast(e.message)}b.disabled=false};
+function hqInfo(){const t=(S.settings.hq||'').trim(),hq=parseCo(t),el=$('#hqInfo');
+ if(!t){el.textContent='Gõ địa chỉ công ty mẹ, ví dụ "KCN Amata, Biên Hòa, Đồng Nai". App dùng Mapbox để tính km đường bộ từ đây tới nơi làm việc.';return}
+ el.innerHTML=(hq?`Tọa độ ${hq[0]}, ${hq[1]}`:'Địa chỉ: '+esc(t))+` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hq?hq.join(','):t)}" target="_blank" rel="noopener">Kiểm tra trên Google Maps</a>`;mapBtn()}
+$('#sHQ').addEventListener('input',()=>setTimeout(()=>{hqInfo();coInfo();mapBtn();clearTimeout(hqT);hqT=setTimeout(hqCheck,1500)}));
+
+/* ---------- xuất Excel ---------- */
+let XL=null,dl=null;
+function loadXL(){if(window.ExcelJS)return Promise.resolve(window.ExcelJS);if(XL)return XL;
+ XL=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='exceljs.min.js';sc.onload=()=>res(window.ExcelJS);sc.onerror=()=>{XL=null;rej(new Error('load'))};document.head.appendChild(sc)});return XL}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+dl={save:async({filename,data,type})=>{
+ const file=new File([data],filename,{type:type||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:filename});return{status:'saved'}}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
+ const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
+document.querySelectorAll('.xl').forEach(b=>b.hidden=false);
+async function exportXlsx(btn,m){
+ const t=month(m),s=S.settings,h=hourly(),[y,mo]=m.split('-');
+ const old=btn.textContent;btn.disabled=true;btn.textContent='Đang tạo file…';
+ try{
+  const EX=await loadXL(),wb=new EX.Workbook();
+  const money='#,##0',hr='0.00',bold={bold:true},head={type:'pattern',pattern:'solid',fgColor:{argb:'FF111214'}},acc={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFE3D6'}};
+  const ws=wb.addWorksheet('Bảng công',{views:[{state:'frozen',ySplit:3}]});
+  ws.addRow([`BẢNG CÔNG THÁNG ${mo}/${y}`]).font={bold:true,size:14};
+  ws.addRow(['Đơn giá giờ',h,'Đơn giá km',+s.kmRate||0,s.roundTrip?'Km tính 2 chiều':'Km tính 1 chiều']);
+  ws.getCell('B2').numFmt=money;ws.getCell('D2').numFmt=money;
+  const H=['Ngày','Thứ','Địa điểm','Giờ vào','Giờ ra','Giờ cơ bản','Tăng ca 150%','Tăng ca 200%','Số km','Tiền giờ cơ bản','Tiền TC 150%','Tiền TC 200%','Tiền km','Tổng tiền ngày','Ghi chú'];
+  const hr3=ws.addRow(H);hr3.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill=head;c.alignment={vertical:'middle',wrapText:true}});hr3.height=30;
+  const rows=t.list.filter(e=>!e._c.open||e._c.km);
+  rows.forEach((e,i)=>{const c=e._c,r=4+i,d=pDate(e.date);
+   const row=ws.addRow([`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()],e.loc||'',e.in||'',e.out||(c.live?'đang làm':''),c.n/60,c.ot15/60,c.ot20/60,c.km,
+    {formula:`ROUND(F${r}*$B$2,0)`,result:Math.round(c.n/60*h)},{formula:`ROUND(G${r}*$B$2*1.5,0)`,result:Math.round(c.ot15/60*h*1.5)},{formula:`ROUND(H${r}*$B$2*2,0)`,result:Math.round(c.ot20/60*h*2)},
+    {formula:`I${r}*$D$2`,result:c.kmPay},{formula:`SUM(J${r}:M${r})`,result:Math.round(c.n/60*h)+Math.round(c.ot15/60*h*1.5)+Math.round(c.ot20/60*h*2)+c.kmPay},[e.note,c.live?'đang làm, tính đến lúc xuất':''].filter(Boolean).join(' · ')]);
+   if(c.sun)row.eachCell(x=>x.fill=acc);
+  });
+  const last=3+rows.length,tr=last+1,sum=col=>rows.length?{formula:`SUM(${col}4:${col}${last})`}:0;
+  const tot=ws.addRow(['TỔNG','','','','',sum('F'),sum('G'),sum('H'),sum('I'),sum('J'),sum('K'),sum('L'),sum('M'),sum('N'),'']);tot.font=bold;
+  ['F','G','H'].forEach(k=>ws.getColumn(k).numFmt=hr);['J','K','L','M','N'].forEach(k=>ws.getColumn(k).numFmt=money);ws.getColumn('I').numFmt='0.0';
+  ws.getCell('B2').numFmt=money;
+  [12,10,22,9,9,11,12,12,9,15,14,14,12,16,28].forEach((w,i)=>ws.getColumn(i+1).width=w);
+
+  const sm=wb.addWorksheet('Tổng hợp');sm.getColumn(1).width=34;sm.getColumn(2).width=18;sm.getColumn(3).width=14;
+  sm.addRow([`PHIẾU LƯƠNG THÁNG ${mo}/${y}`]).font={bold:true,size:14};
+  const B=`'Bảng công'!`,L=[];
+  const add=(a,b,f,ex)=>{const r=sm.addRow([a,b,ex||'']);if(f)r.getCell(2).numFmt=f;L.push(r.number);return r.number};
+  const rB=add('Lương cơ bản / tháng',+s.base||0,money),rD=add('Số ngày công chuẩn',+s.days||26);
+  const rH=add('Đơn giá giờ',{formula:`B${rB}/B${rD}/8`,result:h},money,'= lương ÷ công ÷ 8');
+  add('Ngày đi làm',t.days.size);
+  add('Tổng giờ cơ bản',{formula:`${B}F${tr}`,result:t.n/60},hr);
+  add('Tổng giờ tăng ca 150%',{formula:`${B}G${tr}`,result:t.ot15/60},hr);
+  add('Tổng giờ tăng ca 200% (Chủ nhật)',{formula:`${B}H${tr}`,result:t.ot20/60},hr);
+  add('Tổng số km',{formula:`${B}I${tr}`,result:t.km},'0.0');
+  sm.addRow([]);
+  const inc=[];
+  inc.push(add('Tiền giờ cơ bản',{formula:`${B}J${tr}`},money));
+  inc.push(add('Tiền tăng ca 150%',{formula:`${B}K${tr}`},money));
+  inc.push(add('Tiền tăng ca 200%',{formula:`${B}L${tr}`},money));
+  inc.push(add('Tiền km',{formula:`${B}M${tr}`},money));
+  t.alw.forEach(a=>inc.push(add('Phụ cấp: '+a.name,a.v,money)));
+  const rG=add('TỔNG THU NHẬP',{formula:inc.map(r=>'B'+r).join('+')||'0',result:t.gross},money);sm.getRow(rG).font=bold;
+  sm.addRow([]);
+  const ded=[];
+  s.ins.forEach(a=>{const pct=a.type==='%';ded.push(add('Trừ: '+(a.name||'Bảo hiểm'),pct?{formula:`ROUND(B${rB}*${+a.val||0}/100,0)`,result:Math.round((+s.base||0)*(+a.val||0)/100)}:(+a.val||0),money,pct?(+a.val||0)+'% lương cơ bản':''))});
+  const rDed=add('TỔNG KHẤU TRỪ',{formula:ded.map(r=>'B'+r).join('+')||'0',result:t.ded},money);sm.getRow(rDed).font=bold;
+  const rN=add('THỰC LĨNH',{formula:`B${rG}-B${rDed}`,result:t.net},money);const nr=sm.getRow(rN);nr.font={bold:true,size:13};nr.getCell(1).fill=acc;nr.getCell(2).fill=acc;
+  sm.addRow([]);sm.addRow(['Giờ cơ bản: thứ Hai–thứ Bảy 7:00–16:00 trừ nghỉ trưa '+s.bS+'–'+s.bE+'. Ngoài khung ×150%, Chủ nhật ×200%.']).font={italic:true,color:{argb:'FF5D6168'}};
+  wb.views=[{activeTab:1}];
+  const buf=await wb.xlsx.writeBuffer();
+  await dl.save({filename:`Bang cong thang ${mo}-${y}.xlsx`,data:new Blob([buf])});
+  toast(isIOS?'Đã tạo file Excel':'Đã lưu file Excel vào mục Tải xuống');
+ }catch(err){const c=err&&err.code;
+  toast(c==='declined'?'Đã hủy':err&&err.message==='load'?'Thiếu file exceljs.min.js trong thư mục app':'Chưa xuất được file')}
+ finally{btn.disabled=false;btn.textContent=old}
+}
+document.querySelectorAll('.xl').forEach(b=>b.addEventListener('click',()=>exportXlsx(b,(b.closest('#v-luong')?$('#m2'):$('#m1')).value||curMonth())));
+
+/* ---------- nhập tay ---------- */
+let editId=null;
+function knownLocs(){const m=new Map();
+ Object.values(S.entries).filter(e=>e.loc).sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>m.set(e.loc.toLowerCase(),{name:e.loc,km:e.km??'',co:e.co||''}));
+ S.settings.locs.filter(l=>l.name).forEach(l=>m.set(l.name.toLowerCase(),{name:l.name,km:l.km}));
+ return[...m.values()]}
+function locOpts(){$('#locList').innerHTML=knownLocs().map(l=>`<option value="${esc(l.name)}">${esc(l.km)} km</option>`).join('')}
+function fillForm(e){editId=e.id||null;$('#fDate').value=e.date||ymd(new Date());$('#fIn').value=e.in||'';$('#fOut').value=e.out||'';$('#fKm').value=e.km??'';$('#fNote').value=e.note||'';$('#fLoc').value=e.loc||'';$('#fCo').value=e.co||'';coInfo();mapBtn();locOpts();
+ $('#fCancel').hidden=!editId;$('#fCancel').textContent='Xóa bản ghi này';$('#fSaved').textContent=editId?'Mọi thay đổi được tự lưu':'Tự lưu ngay khi bạn nhập';$('#formTitle').textContent=editId?'Sửa ngày '+dLabel($('#fDate').value):'Nhập tay';formDate=$('#fDate').value;formCalc()}
+function formE(){return{date:$('#fDate').value,in:$('#fIn').value,out:$('#fOut').value,km:$('#fKm').value===''?null:+$('#fKm').value,loc:$('#fLoc').value.trim(),co:$('#fCo').value.trim(),note:$('#fNote').value.trim()}}
+function formCalc(){const e=formE();if(!e.date){$('#fCalc').textContent='';return}const c=calc(e);
+ $('#fCalc').textContent=c.bad?'⚠ Giờ ra đang sớm hơn giờ vào. Kiểm tra lại giờ (ca đêm chỉ tính khi vào sau 12h trưa và ra trước 12h trưa hôm sau).':c.open?(c.sun?'Chủ nhật: toàn bộ giờ làm ×200%.':'Nhập giờ vào và giờ ra để xem tiền.'):`${hrs(c.n)}h thường · ${hrs(c.ot15)}h ×150% · ${hrs(c.ot20)}h ×200% · km ${vnd(c.kmPay)} → ${vnd(c.pay+c.kmPay)}`}
+let fT;
+function autoSaveForm(dOver){const e=formE();if(dOver)e.date=dOver;if(!e.date||(!e.in&&!e.out&&e.km==null))return false;
+ const old=editId?S.entries[editId]:null;if(!editId)editId=nid();
+ saveEntry({...(old||{}),...e,id:editId});$('#fCancel').hidden=false;$('#formTitle').textContent='Sửa ngày '+dLabel(e.date);
+ $('#fSaved').textContent='✓ Đã tự lưu lúc '+hm(new Date())+':'+pad(new Date().getSeconds());return true}
+const onForm=()=>{formCalc();$('#fSaved').textContent='Đang lưu…';clearTimeout(fT);fT=setTimeout(()=>{fT=null;if(!autoSaveForm())$('#fSaved').textContent='Nhập giờ vào, giờ ra hoặc km để tự lưu'},600)};
+$('#fLoc').addEventListener('change',()=>{const v=$('#fLoc').value.trim();if(v&&!knownLocs().some(x=>x.name.toLowerCase()===v.toLowerCase()&&x.km!==''))autoKmForm()});
+$('#fLoc').addEventListener('input',()=>{const v=$('#fLoc').value.trim().toLowerCase(),l=knownLocs().find(x=>x.name.toLowerCase()===v);if(l&&l.km!==''){$('#fKm').value=l.km;if(l.co&&!$('#fCo').value){$('#fCo').value=l.co;coInfo()}toast(`${l.name}: ${l.km} km (lần trước)`)}onForm()});
+let formDate='';
+function gotoDate(d){if(!d)return;if(fT){clearTimeout(fT);fT=null;autoSaveForm(formDate)}
+ const list=Object.values(S.entries).filter(e=>e.date===d);fillForm(list.length?list[list.length-1]:{date:d});
+ toast(list.length?'Đang sửa '+dLabel(d):dLabel(d)+': chưa có bản ghi, nhập để tạo')}
+$('#fDate').addEventListener('change',()=>gotoDate($('#fDate').value));
+const shiftDay=n=>{const d=pDate($('#fDate').value||ymd(new Date()));d.setDate(d.getDate()+n);gotoDate(ymd(d))};
+$('#dPrev').onclick=()=>shiftDay(-1);$('#dNext').onclick=()=>shiftDay(1);
+['#fIn','#fOut','#fKm','#fNote','#fCo'].forEach(s=>{$(s).addEventListener('input',onForm);$(s).addEventListener('change',onForm)});
+$('#form').onsubmit=ev=>{ev.preventDefault();clearTimeout(fT);const ok=autoSaveForm();if(ok)toast('Đã lưu '+dLabel(formE().date));fillForm({})};
+$('#fCancel').onclick=()=>{const b=$('#fCancel');if(!editId)return;if(b.textContent!=='Chắc chắn xóa?'){b.textContent='Chắc chắn xóa?';return}clearTimeout(fT);delEntry(editId);toast('Đã xóa');fillForm({})};
+
+/* ---------- bảng công ---------- */
+let armed=null;
+function renderList(){
+ const m=$('#m1').value||curMonth(),t=month(m);
+ $('#tot1').innerHTML=[['Ngày đi làm',t.days.size],['Giờ thường',hrs(t.n)],['Tăng ca 150%',hrs(t.ot15)+'h'],['Chủ nhật 200%',hrs(t.ot20)+'h'],['Tổng km',t.km.toLocaleString('vi-VN')]].map(([a,b])=>`<div><span class="muted">${a}</span><b class="num">${b}</b></div>`).join('');
+ $('#tb').innerHTML=t.list.length?t.list.map(e=>{const c=e._c;return`<tr class="${c.sun?'sun':''}"><td>${dLabel(e.date)}</td><td class="num">${esc(e.in||'?')}–${c.bad?'<br><b style="color:var(--bad)">Giờ ra trước giờ vào, bấm Sửa</b>':''}${e.out?esc(e.out):c.live?'<span style="color:var(--acc)">đang làm</span>':'?'}${e.loc?'<br><span class="muted">'+esc(e.loc)+'</span>':''}${e.note?'<br><span class="muted">'+esc(e.note)+'</span>':''}</td><td class="num">${c.n?hrs(c.n)+'h':''}</td><td class="num">${c.ot15?hrs(c.ot15)+'h':''}</td><td class="num">${c.ot20?hrs(c.ot20)+'h':''}</td><td class="num">${c.km?c.km:''}</td><td class="num"><b>${vnd(c.pay+c.kmPay)}</b></td><td><div class="act"><button type="button" data-ed="${esc(e.id)}">Sửa</button><button type="button" data-del="${esc(e.id)}">${armed===e.id?'Chắc chắn xóa?':'Xóa'}</button></div></td></tr>`}).join(''):'<tr><td colspan="8" class="muted">Chưa có bản ghi trong tháng này.</td></tr>';
+}
+$('#tb').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.ed){fillForm(S.entries[b.dataset.ed]);location.hash='#cham-cong';setTimeout(()=>$('#form').scrollIntoView({behavior:'smooth'}),50)}
+ if(b.dataset.del){if(armed===b.dataset.del){armed=null;delEntry(b.dataset.del);toast('Đã xóa')}else{armed=b.dataset.del;renderList()}}};
+$('#m1').oninput=()=>{$('#m2').value=$('#m1').value;render()};
+
+/* ---------- phiếu lương ---------- */
+let lastT=null;
+function renderPay(){
+ const m=$('#m2').value||curMonth(),t=month(m),h=hourly();lastT={m,t};
+ $('#net').textContent=vnd(t.net);
+ $('#rate').textContent=S.settings.base?`Lương cơ bản ${vnd(S.settings.base)} ÷ ${S.settings.days} công ÷ 8h = ${vnd(h)}/giờ · tăng ca ${vnd(h*1.5)}/giờ · Chủ nhật ${vnd(h*2)}/giờ`:'Chưa nhập lương cơ bản, vào Cài đặt để nhập.';
+ const rows=[['Lương giờ thường',`${hrs(t.n)}h`,t.pN,''],['Tăng ca ×150%',`${hrs(t.ot15)}h`,t.p15,'acc'],['Chủ nhật ×200%',`${hrs(t.ot20)}h`,t.p20,'acc'],['Tiền đi lại',`${t.km.toLocaleString('vi-VN')} km × ${vnd(S.settings.kmRate)}`,t.kmPay,''],
+  ...t.alw.map(a=>['Phụ cấp: '+a.name,'',a.v,'']),...t.ins.map(a=>['Trừ: '+a.name,a.lbl,-a.v,'minus'])];
+ const mx=Math.max(1,...rows.map(r=>Math.abs(r[2])));
+ $('#bars').innerHTML=rows.map(([a,b,v,c])=>`<div class="bar ${c}"><div class="l"><span>${esc(a)}${b?' <span class="muted num">'+esc(b)+'</span>':''}</span><b class="num">${v<0?'−':''}${vnd(Math.abs(v))}</b></div><div class="t"><i style="width:${(Math.abs(v)/mx*100).toFixed(1)}%"></i></div></div>`).join('')+
+ `<div class="bar"><div class="l"><span>Tổng thu nhập</span><b class="num">${vnd(t.gross)}</b></div></div><div class="bar minus"><div class="l"><span>Tổng khấu trừ</span><b class="num">−${vnd(t.ded)}</b></div></div>`;
+}
+$('#m2').oninput=()=>{$('#m1').value=$('#m2').value;render()};
+$('#copyBtn').onclick=()=>{if(!lastT)return;const{m,t}=lastT;const[y,mo]=m.split('-');
+ const L=[`PHIẾU LƯƠNG THÁNG ${mo}/${y}`,`Ngày đi làm: ${t.days.size}`,`Giờ thường: ${hrs(t.n)}h = ${vnd(t.pN)}`,`Tăng ca 150%: ${hrs(t.ot15)}h = ${vnd(t.p15)}`,`Chủ nhật 200%: ${hrs(t.ot20)}h = ${vnd(t.p20)}`,`Đi lại: ${t.km} km = ${vnd(t.kmPay)}`,...t.alw.map(a=>`Phụ cấp ${a.name}: ${vnd(a.v)}`),`Tổng thu nhập: ${vnd(t.gross)}`,...t.ins.map(a=>`Trừ ${a.name}${a.lbl?' ('+a.lbl+')':''}: -${vnd(a.v)}`),`THỰC LĨNH: ${vnd(t.net)}`];
+ navigator.clipboard.writeText(L.join('\n')).then(()=>toast('Đã sao chép phiếu lương'),()=>toast('Máy không cho sao chép'))};
+
+/* ---------- cài đặt ---------- */
+function renderSet(){
+ const s=S.settings;
+ if(!$('#set').contains(document.activeElement)){
+  $('#sBase').value=s.base||'';$('#sDays').value=s.days;$('#sBS').value=s.bS;$('#sBE').value=s.bE;$('#sKm').value=s.kmRate;$('#sHQ').value=s.hq||'';$('#sRF').value=s.roadF;$('#sAG').checked=!!s.autoGps;$('#sTok').value=s.mbToken||'';$('#sRT').checked=!!s.roundTrip;
+  $('#locs').innerHTML=s.locs.map(l=>`<div class="li" data-id="${esc(l.id)}" data-list="locs"><input aria-label="Tên địa điểm" data-v="text" data-f="name" value="${esc(l.name)}" placeholder="Tên công trình"><input aria-label="Số km" data-v="num" data-f="km" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(l.km)}" placeholder="km"><button type="button" data-rm>Xóa</button></div>`).join('');
+  $('#alws').innerHTML=s.allow.map(a=>`<div class="li" data-id="${esc(a.id)}" data-list="allow"><input aria-label="Tên phụ cấp" data-v="text" data-f="name" value="${esc(a.name)}" placeholder="Ví dụ: xăng xe"><input aria-label="Số tiền" data-v="money" data-f="amt" type="number" min="0" inputmode="numeric" value="${esc(a.amt)}" placeholder="đ"><button type="button" data-rm>Xóa</button></div>`).join('');
+  $('#inss').innerHTML=s.ins.map(a=>`<div class="li ins" data-id="${esc(a.id)}" data-list="ins"><input aria-label="Tên khoản trừ" data-v="text" data-f="name" value="${esc(a.name)}" placeholder="Ví dụ: BHXH"><select aria-label="Kiểu" data-f="type"><option value="%"${a.type==='%'?' selected':''}>%</option><option value="đ"${a.type!=='%'?' selected':''}>đ</option></select><input aria-label="Giá trị" data-v="ival" data-f="val" type="number" min="0" step="any" inputmode="decimal" value="${esc(a.val)}"><button type="button" data-rm>Xóa</button></div>`).join('');
+  addMics($('#set'));
+ }
+ $('#sRate').textContent=s.base?`= ${vnd(hourly())}/giờ thường`:'';hqInfo();
+}
+$('#set').addEventListener('input',ev=>{const el=ev.target,s=S.settings;
+ if(el.dataset.k){const k=el.dataset.k;s[k]=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?0:+el.value):el.value}
+ else if(el.dataset.f){const row=el.closest('.li'),it=s[row.dataset.list].find(x=>x.id===row.dataset.id);if(it)it[el.dataset.f]=el.type==='number'?(el.value===''?'':+el.value):el.value}
+ saveSettings();$('#sRate').textContent=s.base?`= ${vnd(hourly())}/giờ thường`:'';renderOthers()});
+$('#set').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(ev.target.type==='checkbox'&&k){S.settings[k]=ev.target.checked;saveSettings();renderOthers()}});
+$('#set').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const s=S.settings;
+ if(b.hasAttribute('data-rm')){const row=b.closest('.li');s[row.dataset.list]=s[row.dataset.list].filter(x=>x.id!==row.dataset.id)}
+ else if(b.id==='addLoc')s.locs.push({id:nid(),name:'',km:''});
+ else if(b.id==='addAlw')s.allow.push({id:nid(),name:'',amt:''});
+ else if(b.id==='addIns')s.ins.push({id:nid(),name:'',type:'%',val:''});
+ else if(b.id==='addStd')[['BHXH',8],['BHYT',1.5],['BHTN',1]].forEach(([n,v])=>{if(!s.ins.some(x=>x.name===n))s.ins.push({id:nid(),name:n,type:'%',val:v})});
+ else return;
+ document.activeElement&&document.activeElement.blur();saveSettings();renderSet();renderOthers();
+ if(b.id&&b.id.startsWith('add')){const l=$('#set').querySelectorAll('.li input[data-f=name]');const last=b.id==='addLoc'?$('#locs .li:last-child input'):b.id==='addAlw'?$('#alws .li:last-child input'):null;if(last)last.focus()}});
+
+/* ---------- điều hướng ---------- */
+const VIEWS=['cham-cong','bang-cong','luong','cai-dat'];
+function route(){if(location.hash==='#vao-ca'||location.hash==='#ra-ca'){const h=location.hash;history.replaceState(null,'','#cham-cong');setTimeout(()=>$(h==='#vao-ca'?'#inBtn':'#outBtn').click(),400)}const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cham-cong';if((v==='luong'||v==='bang-cong')&&dl)loadXL().catch(()=>{});
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+addEventListener('hashchange',route);
+function renderOthers(){status();coInfo();renderList();renderPay();if(!$('#form').contains(document.activeElement)){locOpts(editId?S.entries[editId]?.loc:'')}formCalc()}
+function render(){renderSet();renderOthers()}
+$('#m1').value=$('#m2').value=curMonth();
+
+/* ---------- sao lưu, cài đặt, offline ---------- */
+$('#bkOut').onclick=async()=>{const n=Object.keys(S.entries).length;const d=new Date();
+ try{await dl.save({filename:`chamcong-saoluu-${ymd(d)}.json`,data:JSON.stringify({app:'chamcong',v:1,at:d.toISOString(),settings:S.settings,entries:S.entries},null,1),type:'application/json'});toast(`Đã sao lưu ${n} bản ghi`)}catch(e){}};
+$('#bkIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ try{const v=JSON.parse(await f.text());if(v.app!=='chamcong'||!v.entries)throw 0;
+  const before={settings:JSON.parse(JSON.stringify(S.settings)),entries:{...S.entries}};
+  S.settings={...DEF,...v.settings};S.entries={...S.entries,...v.entries};saveLocal();render();
+  location.hash='#cham-cong';showDone(`Đã khôi phục ${Object.keys(v.entries).length} bản ghi (gộp với dữ liệu hiện có)`,()=>{S.settings=before.settings;S.entries=before.entries;saveLocal();render()})}
+ catch(e){toast('File sao lưu không hợp lệ')}};
+let bip=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function instUI(){const el=$('#inst');
+ if(standalone){el.innerHTML='<p class="muted" style="margin:0">App đã được cài trên màn hình chính.</p>';return}
+ if(bip){el.innerHTML='<button class="pri" type="button" id="instBtn">Cài vào màn hình chính</button>';$('#instBtn').onclick=async()=>{bip.prompt();const r=await bip.userChoice;bip=null;instUI();if(r.outcome==='accepted')toast('Đang cài app…')};return}
+ el.innerHTML=isIOS?'<p class="muted" style="margin:0">Trên iPhone: mở bằng Safari, bấm nút Chia sẻ rồi chọn "Thêm vào MH chính".</p>':'<p class="muted" style="margin:0">Trên Android: mở bằng Chrome, bấm menu ⋮ rồi chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính".</p>'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;instUI()});
+addEventListener('appinstalled',()=>{bip=null;toast('Đã cài app');instUI()});
+instUI();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('#store').textContent='';
+addMics(document);fillForm({});route();setTimeout(hqCheck,2500);tick();setInterval(tick,1000);render();
+}
+</script>
+</body>
+</html>

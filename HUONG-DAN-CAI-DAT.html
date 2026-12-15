@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn cài app Chấm công</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#e9eaec);--mute:light-dark(#5d6168,#9a9ea6);--line:light-dark(#cfd1d5,#2e3136);--acc:#ff4f00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#111214;color:#e9eaec;padding:28px 18px 24px}
+header .w{max-width:720px;margin:0 auto;display:flex;gap:16px;align-items:center}
+header img{width:64px;height:64px;border-radius:14px;flex:none}
+h1{font-size:28px;line-height:1.15;margin:0}
+header p{margin:4px 0 0;opacity:.75;font-size:15px}
+main{max-width:720px;margin:0 auto;padding:18px 16px 48px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav a{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 14px;color:var(--ink);text-decoration:none;font-size:15px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:22px;margin:0 0 4px}
+h3{font-size:17px;margin:18px 0 6px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 10px}
+ol{padding-left:0;list-style:none;counter-reset:s;margin:10px 0}
+ol>li{counter-increment:s;position:relative;padding:0 0 14px 44px}
+ol>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+b.k{background:light-dark(#f1f1f3,#2a2d31);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-weight:600;white-space:nowrap}
+code{background:light-dark(#f1f1f3,#2a2d31);border-radius:6px;padding:1px 6px;font-size:15px;overflow-wrap:anywhere}
+.note{border-left:4px solid var(--acc);padding:8px 12px;background:light-dark(#fff4ee,#2a1d16);border-radius:0 10px 10px 0;margin:10px 0;font-size:16px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
+.pick div{border:1px solid var(--line);border-radius:12px;padding:12px}
+.pick strong{display:block;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{border-bottom:1px solid var(--line);padding:8px 4px;vertical-align:top}td:first-child{font-weight:600;width:38%}
+</style>
+</head>
+<body>
+<header><div class="w"><img src="icon-192.png" alt=""><div><h1>Cài app Chấm công lên điện thoại</h1><p>Làm một lần khoảng 10 phút. Sau đó app nằm trên màn hình chính, chạy cả khi không có mạng.</p></div></div></header>
+<main>
+<nav><a href="#chon">Chọn cách</a><a href="#a">Cách A: máy tính</a><a href="#b">Cách B: chỉ điện thoại</a><a href="#cai">Cài lên máy</a><a href="#lan-dau">Thiết lập</a><a href="#dung">Dùng hằng ngày</a><a href="#loi">Gặp lỗi</a></nav>
+
+<section id="chon">
+<h2>Vì sao phải đưa app lên mạng một lần?</h2>
+<p>Điện thoại chỉ cho <b>cài app lên màn hình chính</b>, dùng <b>GPS</b> và <b>micro</b> khi app được mở từ một đường link bắt đầu bằng <code>https://</code>. Vì vậy bạn đưa thư mục app lên một trang lưu trữ miễn phí để có link đó. Dữ liệu chấm công vẫn chỉ lưu trên điện thoại của từng người, không ai khác xem được.</p>
+<div class="pick">
+ <div><strong>Cách A: có máy tính</strong>Nhanh nhất, khoảng 3 phút, dùng Netlify. <a href="#a">Xem cách A</a></div>
+ <div><strong>Cách B: chỉ có điện thoại</strong>Khoảng 10 phút, dùng GitHub Pages. <a href="#b">Xem cách B</a></div>
+</div>
+<div class="note">Làm một lần, rồi gửi link cho đồng nghiệp. Ai mở link cũng cài được app, mỗi người một dữ liệu riêng.</div>
+</section>
+
+<section id="a">
+<h2>Cách A: dùng máy tính (Netlify)</h2>
+<p class="sub">Cần: máy tính có Chrome hoặc Edge, file ChamCong-app.zip.</p>
+<ol>
+<li>Chép file <b>ChamCong-app.zip</b> sang máy tính, nhấp chuột phải và chọn <b class="k">Extract All / Giải nén</b>. Bạn có thư mục <b>ChamCong</b> chứa file <code>index.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>exceljs.min.js</code> và các ảnh <code>icon-…png</code>.</li>
+<li>Mở trang <code>https://app.netlify.com/drop</code>. Bấm <b class="k">Sign up</b> và đăng ký bằng tài khoản Google (miễn phí) để link không bị xóa.</li>
+<li>Kéo <b>cả thư mục ChamCong</b> thả vào khung "Drag and drop your project folder here".</li>
+<li>Chờ khoảng 10 giây. Netlify hiện link dạng <code>https://ten-ngau-nhien.netlify.app</code>. Đó là link app của bạn.</li>
+<li>Muốn đổi tên dễ nhớ: vào <b class="k">Site configuration</b> → <b class="k">Change site name</b>, ví dụ <code>chamcong-son</code>, link thành <code>https://chamcong-son.netlify.app</code>.</li>
+<li>Gửi link đó vào điện thoại (Zalo, email) rồi làm tiếp phần <a href="#cai">Cài lên máy</a>.</li>
+</ol>
+<div class="note">Cập nhật app sau này: vào trang site trên Netlify → <b class="k">Deploys</b> → kéo thả thư mục mới vào. Dữ liệu trên điện thoại không bị mất.</div>
+</section>
+
+<section id="b">
+<h2>Cách B: chỉ dùng điện thoại (GitHub Pages)</h2>
+<p class="sub">Cần: điện thoại Android có Chrome hoặc iPhone có Safari, file ChamCong-app.zip.</p>
+<h3>1. Giải nén trên điện thoại</h3>
+<ol>
+<li><b>Android:</b> mở ứng dụng <b class="k">Files / Quản lý tệp</b> → <b>Tải xuống</b> → chạm file <b>ChamCong-app.zip</b> → <b class="k">Giải nén</b>.<br><b>iPhone:</b> mở ứng dụng <b class="k">Tệp</b> → chạm file zip, máy tự giải nén thành thư mục ChamCong.</li>
+</ol>
+<h3>2. Tạo kho trên GitHub</h3>
+<ol>
+<li>Mở <code>https://github.com/signup</code> trên trình duyệt và đăng ký tài khoản miễn phí, ví dụ tên <code>9a4levanson</code>. Xác nhận email.</li>
+<li>Mở <code>https://github.com/new</code>. Ô <b>Repository name</b> gõ <code>chamcong</code>, chọn <b class="k">Public</b>, rồi bấm <b class="k">Create repository</b>.</li>
+<li>Ở trang kho vừa tạo, bấm dòng chữ <b class="k">uploading an existing file</b> (hoặc <b class="k">Add file</b> → <b class="k">Upload files</b>).</li>
+<li>Bấm <b class="k">choose your files</b> → vào thư mục ChamCong → chọn <b>tất cả 10 file</b> (nhấn giữ để chọn nhiều) → <b class="k">Chọn</b>.</li>
+<li>Chờ các file tải lên xong, kéo xuống bấm nút xanh <b class="k">Commit changes</b>.</li>
+</ol>
+<h3>3. Bật trang web</h3>
+<ol>
+<li>Trong kho, bấm <b class="k">Settings</b> (nếu không thấy, bấm dấu <b>⋯</b> rồi chọn Settings) → mục <b class="k">Pages</b>.</li>
+<li>Ở <b>Branch</b> chọn <b class="k">main</b>, thư mục <b class="k">/ (root)</b> → bấm <b class="k">Save</b>.</li>
+<li>Chờ 1–2 phút rồi tải lại trang Pages. Dòng <b>"Your site is live at"</b> hiện link dạng <code>https://9a4levanson.github.io/chamcong/</code>.</li>
+<li>Chạm link đó để mở app, rồi làm tiếp phần <a href="#cai">Cài lên máy</a>.</li>
+</ol>
+<div class="note">Lưu ý: file phải nằm <b>trực tiếp</b> trong kho (thấy <code>index.html</code> ngay trang đầu), không nằm trong thư mục con. Nếu lỡ tải cả thư mục, link sẽ là <code>…/chamcong/ChamCong/</code>.</div>
+</section>
+
+<section id="cai">
+<h2>Cài app lên màn hình chính</h2>
+<h3>Android (Chrome)</h3>
+<ol>
+<li>Mở link app bằng <b>Chrome</b>.</li>
+<li>Vào tab <b class="k">Cài đặt</b> của app, bấm <b class="k">Cài vào màn hình chính</b>. Nếu không thấy nút này, bấm menu <b>⋮</b> của Chrome → <b class="k">Cài đặt ứng dụng</b> hoặc <b class="k">Thêm vào màn hình chính</b>.</li>
+<li>Bấm <b class="k">Cài đặt</b>. Biểu tượng đồng hồ <b>Chấm công</b> xuất hiện trên màn hình chính.</li>
+<li>Mẹo: nhấn giữ biểu tượng app để có lối tắt <b>Vào ca</b> và <b>Ra ca</b>.</li>
+</ol>
+<h3>iPhone (Safari)</h3>
+<ol>
+<li>Mở link app bằng <b>Safari</b> (không dùng Chrome hay Zalo).</li>
+<li>Bấm nút <b class="k">Chia sẻ</b> (ô vuông có mũi tên lên) ở thanh dưới.</li>
+<li>Kéo xuống chọn <b class="k">Thêm vào MH chính</b> → <b class="k">Thêm</b>.</li>
+</ol>
+<div class="note">Mở link trong Zalo hay Messenger sẽ không cài được. Bấm <b>⋮</b> rồi chọn "Mở bằng trình duyệt" trước.</div>
+</section>
+
+<section id="lan-dau">
+<h2>Thiết lập lần đầu (tab Cài đặt)</h2>
+<ol>
+<li><b>Lương cơ bản / tháng</b> và <b>số ngày công chuẩn</b> (mặc định 26). App tự tính lương 1 giờ = lương ÷ công ÷ 8.</li>
+<li><b>Địa chỉ công ty mẹ:</b> gõ địa chỉ, ví dụ <code>KCN Amata, Biên Hòa, Đồng Nai</code>. App báo "Mapbox tìm thấy: …". Hoặc khi đang đứng ở công ty, bấm <b>nút định vị</b> cạnh ô đó.</li>
+<li>Khi máy hỏi, bấm <b class="k">Cho phép</b> quyền <b>Vị trí</b> và <b>Micro</b>.</li>
+<li>Giờ nghỉ trưa (mặc định 11:00–12:00), đơn giá km (500 đ), tính km 1 chiều hay 2 chiều.</li>
+<li>Thêm <b>phụ cấp</b> (xăng, cơm, …) và <b>khoản trừ bảo hiểm</b>. Nút "Thêm mức thường gặp" thêm BHXH 8%, BHYT 1,5%, BHTN 1%.</li>
+</ol>
+</section>
+
+<section id="dung">
+<h2>Dùng hằng ngày</h2>
+<table>
+<tr><td>Vào ca</td><td>Bấm <b>Vào ca</b>. App ghi giờ, lấy GPS, tính km đường bộ từ công ty mẹ, tự nhận địa điểm cũ nếu ở gần.</td></tr>
+<tr><td>Ra ca</td><td>Bấm <b>Ra ca</b>. App tự tách giờ thường (7h–16h), tăng ca ×150%, Chủ nhật ×200%.</td></tr>
+<tr><td>Nói</td><td>Bấm nút cam rồi nói: "hôm nay làm ở KCN Long Đức từ 7 giờ đến 6 giờ chiều", "ngày 12 giờ ra 7 giờ tối", "phụ cấp xăng 500 nghìn", "xóa ngày 10".</td></tr>
+<tr><td>Nhập tay</td><td>Gõ giờ và địa chỉ, rời khỏi ô địa chỉ là app tự tính km. Mọi thứ tự lưu. Bấm ‹ › để sửa ngày trước.</td></tr>
+<tr><td>Bảng công / Lương</td><td>Xem theo tháng, bấm <b>Xuất Excel</b> để có file tổng hợp giờ thường, tăng ca 150%, 200%, km và thực lĩnh.</td></tr>
+<tr><td>Sao lưu</td><td>Cài đặt → <b>Tải bản sao lưu</b> mỗi tháng. Đổi máy thì cài app rồi bấm <b>Khôi phục từ file</b>.</td></tr>
+</table>
+</section>
+
+<section id="loi">
+<h2>Gặp lỗi thường gặp</h2>
+<table>
+<tr><td>Không thấy nút cài</td><td>Phải mở bằng Chrome (Android) hoặc Safari (iPhone), từ link https. Không mở trong Zalo.</td></tr>
+<tr><td>Bấm micro báo lỗi mạng</td><td>Nhận giọng nói cần Internet. Không có mạng thì chạm ô chữ, bấm micro trên bàn phím để đọc, app tự hiểu sau 2 giây.</td></tr>
+<tr><td>Không lấy được GPS</td><td>Bật Vị trí của máy. Android: Cài đặt → Ứng dụng → Chrome (hoặc Chấm công) → Quyền → Vị trí → Cho phép. iPhone: Cài đặt → Quyền riêng tư → Dịch vụ định vị → Safari → Khi dùng.</td></tr>
+<tr><td>Không tính được km</td><td>Cần Internet. Ghi địa chỉ rõ hơn (thêm huyện, tỉnh). Mất mạng thì app tạm dùng khoảng cách chim bay × hệ số 1,3.</td></tr>
+<tr><td>Báo "Mã Mapbox không hợp lệ"</td><td>Vào Cài đặt, xóa trống ô "Mã Mapbox" để dùng mã có sẵn, hoặc dán mã pk. của bạn từ account.mapbox.com.</td></tr>
+<tr><td>App không cập nhật bản mới</td><td>Đóng hẳn app rồi mở lại 2 lần.</td></tr>
+<tr><td>Mất dữ liệu</td><td>Dữ liệu nằm trong trình duyệt. Đừng xóa dữ liệu trình duyệt / gỡ app khi chưa sao lưu.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Muốn có file APK cho Android?</h2>
+<p>Sau khi có link https, mở <code>https://www.pwabuilder.com</code>, dán link → <b class="k">Start</b> → <b class="k">Package for stores</b> → <b>Android</b> → tải gói về. Không bắt buộc, cài từ Chrome như trên đã đủ dùng.</p>
+</section>
+</main>
+</body>
+</html>

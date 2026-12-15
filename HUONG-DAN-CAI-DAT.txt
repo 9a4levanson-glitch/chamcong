@@ -1,0 +1,14 @@
+APP CHẤM CÔNG – HƯỚNG DẪN NHANH
+(Bản đầy đủ có từng bước: mở file HUONG-DAN-CAI-DAT.html)
+
+1. Đưa thư mục ChamCong lên mạng một lần để có link https:
+   - Có máy tính: giải nén, mở https://app.netlify.com/drop, kéo thả thư mục ChamCong.
+   - Chỉ có điện thoại: tạo kho Public trên GitHub, tải tất cả file trong thư mục lên,
+     vào Settings > Pages > Branch: main, / (root) > Save, chờ 1-2 phút lấy link.
+2. Mở link trên điện thoại:
+   - Android: bằng Chrome > menu ⋮ > Cài đặt ứng dụng.
+   - iPhone: bằng Safari > Chia sẻ > Thêm vào MH chính.
+3. Tab Cài đặt: nhập lương cơ bản, địa chỉ công ty mẹ, phụ cấp, bảo hiểm.
+   Cho phép Vị trí và Micro khi máy hỏi.
+4. Hằng ngày: bấm Vào ca / Ra ca, hoặc nói, hoặc nhập tay. Mọi thứ tự lưu.
+5. Sao lưu mỗi tháng: Cài đặt > Tải bản sao lưu.

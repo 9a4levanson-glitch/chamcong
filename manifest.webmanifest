@@ -1,0 +1,21 @@
+{
+  "name": "Chấm công & tính lương",
+  "short_name": "Chấm công",
+  "description": "Chấm công bằng giọng nói, GPS, tự tính lương, tăng ca, km và xuất Excel",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111214",
+  "theme_color": "#111214",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Vào ca", "url": "./index.html#vao-ca", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Ra ca", "url": "./index.html#ra-ca", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+  ]
+}
